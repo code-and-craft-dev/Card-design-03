@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cinematic Card Slider — Dark Luxury Showcase</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+  <style>
+    :root {
+      --accent: #e04f3e;
+      --accent-glow: rgba(224, 79, 62, 0.35);
+      --color-bg: #050505;
+      --color-text-primary: #ffffff;
+      --color-text-secondary: rgba(255, 255, 255, 0.68);
+      --color-text-dim: rgba(255, 255, 255, 0.38);
+      --font-display: "Bebas Neue", sans-serif;
+      --font-body: "Inter", sans-serif;
+      --card-radius: 12px;
+      --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--color-bg);
+      color: var(--color-text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Top Accent Line (shifts per car brand) */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), rgba(255, 255, 255, 0.8), var(--accent));
+      z-index: 50;
+      opacity: 0.82;
+      transition: background 0.6s ease;
+    }
+
+    /* Dual Fullscreen Background Layers + Subtle Parallax Stage */
+    .bg-stage {
+      position: fixed;
+      inset: -8px;
+      z-index: 1;
+      will-change: transform;
+      pointer-events: none;
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      background-color: #0b0b0d;
+      background-size: cover;
+      background-position: 62% 55%;
+      background-repeat: no-repeat;
+      filter: contrast(1.07) saturate(0.92) brightness(0.96);
+      will-change: opacity, transform;
+    }
+
+    /* Single Tight Directional Scrim (preserves car highlights & gloss) */
+    .overlay-left {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 56% 72% at 16% 78%, rgba(5, 5, 5, 0.84) 0%, rgba(5, 5, 5, 0.44) 48%, transparent 82%),
+        linear-gradient(to right, rgba(5, 5, 5, 0.72) 0%, rgba(5, 5, 5, 0.28) 38%, transparent 66%),
+        linear-gradient(to top, rgba(5, 5, 5, 0.56) 0%, transparent 26%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .overlay-bottom {
+      display: none;
+    }
+
+    /* Subtle 35mm Cinema Film Grain */
+    .film-grain {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Header Brand Watermark */
+    .brand-header {
+      position: fixed;
+      top: 36px;
+      left: 72px;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--color-text-secondary);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .brand-header .accent-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      transition: background 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    /* Main Content Area */
+    .content-area {
+      position: fixed;
+      bottom: 120px;
+      left: 72px;
+      z-index: 10;
+      max-width: 560px;
+    }
+
+    .slide-tag,
+    .slide-brand,
+    .slide-model,
+    .slide-sub,
+    .slide-spec,
+    .slide-desc,
+    .slide-cta {
+      overflow: hidden;
+    }
+
+    .slide-inner {
+      will-change: transform, opacity;
+    }
+
+    .slide-tag {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      transition: color 0.5s ease;
+    }
+
+    .slide-tag .slide-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .slide-tag .slide-inner::before {
+      content: "";
+      display: inline-block;
+      width: 24px;
+      height: 1px;
+      background: var(--accent);
+      transition: background 0.5s ease;
+    }
+
+    .tag-coords {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: rgba(255, 255, 255, 0.42);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slide-brand {
+      font-size: 13px;
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.62);
+      margin-bottom: 4px;
+    }
+
+    .slide-model {
+      font-family: var(--font-display);
+      font-size: clamp(68px, 9.5vw, 124px);
+      line-height: 0.88;
+      color: #ffffff;
+      letter-spacing: 0.02em;
+      text-shadow: 0 12px 44px rgba(0, 0, 0, 0.72);
+    }
+
+    .slide-sub {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4.4vw, 56px);
+      line-height: 1;
+      color: transparent;
+      -webkit-text-stroke: 1.25px rgba(255, 255, 255, 0.5);
+      letter-spacing: 0.09em;
+      margin-bottom: 20px;
+    }
+
+    /* Structured 3-stat strip */
+    .slide-spec {
+      margin-bottom: 18px;
+    }
+
+    .stat-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 18px;
+      padding: 10px 16px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.045);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-item + .stat-item {
+      padding-left: 18px;
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .stat-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .stat-lbl {
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      transition: color 0.5s ease;
+    }
+
+    .slide-desc {
+      font-size: 14px;
+      font-weight: 300;
+      line-height: 1.7;
+      color: var(--color-text-secondary);
+      max-width: 480px;
+      margin-bottom: 30px;
+      user-select: text;
+    }
+
+    .slide-cta button {
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--accent);
+      color: #ffffff;
+      font-family: var(--font-body);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      padding: 14px 28px 14px 30px;
+      border-radius: 3px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      transition: color 0.3s ease, border-color 0.5s ease, box-shadow 0.3s ease;
+      outline: none;
+    }
+
+    .cta-arrow {
+      display: inline-block;
+      transition: transform 0.3s var(--ease-cinematic);
+    }
+
+    .slide-cta button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      transform: translateY(100%);
+      transition: transform 0.3s var(--ease-cinematic), background 0.5s ease;
+      z-index: -1;
+    }
+
+    .slide-cta button:hover {
+      color: #050505;
+      box-shadow: 0 0 28px var(--accent-glow);
+    }
+
+    .slide-cta button:hover .cta-arrow {
+      transform: translateX(5px);
+    }
+
+    .slide-cta button:hover::before {
+      transform: translateY(0);
+    }
+
+    .slide-cta button:focus-visible {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent);
+    }
+
+    /* Vertical Thumbnail Strip — CSS owns hover/active cleanly */
+    .thumb-strip {
+      position: fixed;
+      right: 48px;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 10;
+      opacity: 0;
+    }
+
+    .thumb-card {
+      width: 128px;
+      height: 82px;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      background-color: #141417;
+      background-size: cover;
+      background-position: center;
+      opacity: 0.46;
+      transform: scale(1);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      transition:
+        opacity 0.35s var(--ease-cinematic),
+        transform 0.35s var(--ease-cinematic),
+        border-color 0.35s var(--ease-cinematic),
+        box-shadow 0.35s var(--ease-cinematic);
+      outline: none;
+    }
+
+    .thumb-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--accent);
+      opacity: 0;
+      transform: scaleY(0.3);
+      transition: opacity 0.3s ease, transform 0.35s var(--ease-cinematic), background 0.5s ease;
+      z-index: 2;
+    }
+
+    .thumb-card.active::before {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+
+    .thumb-idx {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: rgba(255, 255, 255, 0.88);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .thumb-card:hover {
+      opacity: 0.88;
+      border-color: var(--accent);
+      transform: scale(1.04);
+    }
+
+    .thumb-card.active {
+      opacity: 1;
+      transform: scale(1.07);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 6px 24px var(--accent-glow);
+      cursor: default;
+    }
+
+    .thumb-card:focus-visible {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .thumb-label {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 6px 8px;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, transparent 100%);
+      font-size: 10px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.92);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+    }
+
+    /* Bottom Control Bar */
+    .bottom-bar {
+      position: fixed;
+      bottom: 48px;
+      left: 72px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      opacity: 0;
+    }
+
+    .progress-track {
+      width: 200px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 2px;
+      overflow: hidden;
+      transition: opacity 0.25s ease;
+    }
+
+    .progress-track.is-paused {
+      opacity: 0.45;
+    }
+
+    /* GPU-accelerated scaleX progress bar */
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      border-radius: 2px;
+      transform: scaleX(0);
+      transform-origin: left center;
+      will-change: transform;
+      transition: background 0.5s ease;
+    }
+
+    .nav-buttons {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: rgba(255, 255, 255, 0.85);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      outline: none;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(255, 255, 255, 0.09);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .nav-btn:active {
+      transform: translateY(0) scale(0.95);
+    }
+
+    .nav-btn:focus-visible {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    #playPauseBtn .icon-play { display: none; }
+    #playPauseBtn[aria-pressed="true"] .icon-pause { display: none; }
+    #playPauseBtn[aria-pressed="true"] .icon-play { display: block; }
+
+    /* Bottom-Right Split Ghost Counter */
+    .slide-counter {
+      position: fixed;
+      bottom: 42px;
+      right: 48px;
+      font-family: var(--font-display);
+      line-height: 1;
+      z-index: 10;
+      pointer-events: none;
+      overflow: hidden;
+      height: 64px;
+      display: flex;
+      align-items: baseline;
+    }
+
+    .counter-inner {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      will-change: transform, opacity;
+    }
+
+    .counter-current {
+      font-size: 62px;
+      color: rgba(255, 255, 255, 0.8);
+      letter-spacing: 0.03em;
+    }
+
+    .counter-sep {
+      font-size: 28px;
+      color: var(--accent);
+      opacity: 0.85;
+      transition: color 0.5s ease;
+    }
+
+    .counter-total {
+      font-size: 32px;
+      color: rgba(255, 255, 255, 0.24);
+      letter-spacing: 0.04em;
+    }
+
+    /* Glass Spec Modal (<dialog>) */
+    .spec-dialog {
+      margin: auto;
+      width: min(92vw, 520px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px;
+      padding: 0;
+      background: rgba(14, 14, 17, 0.84);
+      backdrop-filter: blur(28px) saturate(140%);
+      -webkit-backdrop-filter: blur(28px) saturate(140%);
+      color: #ffffff;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(16px) scale(0.97);
+      transition:
+        opacity 0.28s var(--ease-cinematic),
+        transform 0.28s var(--ease-cinematic),
+        display 0.28s,
+        overlay 0.28s;
+      transition-behavior: allow-discrete;
+    }
+
+    .spec-dialog[open] {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @starting-style {
+      .spec-dialog[open] {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+      }
+    }
+
+    .spec-dialog::backdrop {
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+    }
+
+    .spec-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 24px 26px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .spec-kicker {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .spec-title {
+      font-family: var(--font-display);
+      font-size: 38px;
+      line-height: 0.95;
+      letter-spacing: 0.03em;
+    }
+
+    .spec-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .spec-close:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .spec-body {
+      padding: 20px 26px 26px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .spec-cell {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .spec-cell-label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-text-dim);
+      margin-bottom: 4px;
+    }
+
+    .spec-cell-val {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .spec-summary {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--color-text-secondary);
+      user-select: text;
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .brand-header { left: 40px; top: 28px; }
+      .content-area { left: 40px; bottom: 100px; max-width: 460px; }
+      .bottom-bar { left: 40px; bottom: 36px; }
+      .thumb-strip { right: 28px; gap: 10px; }
+      .thumb-card { width: 100px; height: 68px; }
+      .slide-counter { right: 28px; bottom: 36px; font-size: 44px; }
+    }
+
+    @media (max-width: 768px) {
+      .brand-header { left: 24px; top: 20px; font-size: 10px; }
+      .thumb-strip {
+        top: auto;
+        bottom: 98px;
+        right: 20px;
+        left: 20px;
+        transform: none;
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 4px 0 8px;
+        gap: 10px;
+        scrollbar-width: none;
+      }
+      .thumb-strip::-webkit-scrollbar { display: none; }
+      .thumb-card { flex: 0 0 92px; height: 62px; }
+      .content-area { left: 20px; right: 20px; bottom: 184px; max-width: 100%; }
+      .slide-desc {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-bottom: 20px;
+        font-size: 13px;
+      }
+      .bottom-bar { left: 20px; bottom: 26px; gap: 14px; }
+      .progress-track { width: 108px; }
+      .slide-counter { right: 20px; bottom: 26px; font-size: 34px; height: 38px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar"></div>
+
+  <div class="bg-stage" id="bgStage" aria-hidden="true">
+    <div id="bg-a" class="bg-layer"></div>
+    <div id="bg-b" class="bg-layer"></div>
+  </div>
+
+  <div class="overlay-left" aria-hidden="true"></div>
+  <div class="overlay-bottom" aria-hidden="true"></div>
+  <div class="film-grain" aria-hidden="true"></div>
+
+  <div id="liveAnnouncer" class="sr-only" aria-live="polite"></div>
+
+  <header class="brand-header" id="brandHeader">
+    <span class="accent-dot"></span>
+    <span>Atelier Supercars Collection</span>
+  </header>
+
+  <main class="content-area" id="contentArea">
+    <div class="slide-tag"><div class="slide-inner" id="slideTag"></div></div>
+    <div class="slide-brand"><div class="slide-inner" id="slideBrand"></div></div>
+    <div class="slide-model"><div class="slide-inner" id="slideModel"></div></div>
+    <div class="slide-sub"><div class="slide-inner" id="slideSub"></div></div>
+    <div class="slide-spec"><div class="slide-inner" id="slideSpec"></div></div>
+    <div class="slide-desc"><div class="slide-inner" id="slideDesc"></div></div>
+    <div class="slide-cta"><div class="slide-inner"><button type="button" id="exploreBtn"><span>Explore Model</span><span class="cta-arrow" aria-hidden="true">→</span></button></div></div>
+  </main>
+
+  <nav class="thumb-strip" id="thumbStrip" aria-label="Car Selection Thumbnails"></nav>
+
+  <div class="bottom-bar" id="bottomBar">
+    <div class="progress-track" id="progressTrack" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="nav-buttons">
+      <button class="nav-btn" id="prevBtn" aria-label="Previous Car" title="Previous (Left Arrow)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <button class="nav-btn" id="playPauseBtn" aria-label="Pause slideshow" aria-pressed="false" title="Pause / Resume">
+        <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        </svg>
+      </button>
+      <button class="nav-btn" id="nextBtn" aria-label="Next Car" title="Next (Right Arrow)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="9 18 15 12 9 6"></polyline>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <aside class="slide-counter" aria-hidden="true">
+    <span class="counter-inner" id="counterInner">01 / 06</span>
+  </aside>
+
+  <!-- Native Glass Spec Modal -->
+  <dialog class="spec-dialog" id="specDialog" aria-labelledby="specTitle">
+    <div class="spec-head">
+      <div>
+        <p class="spec-kicker" id="specKicker"></p>
+        <h2 class="spec-title" id="specTitle"></h2>
+      </div>
+      <button type="button" class="spec-close" id="specClose" aria-label="Close specs">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="spec-body">
+      <div class="spec-grid" id="specGrid"></div>
+      <p class="spec-summary" id="specSummary"></p>
+    </div>
+  </dialog>
+
+  <script>
+    const SLIDE_DURATION = 3.5;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const slides = [
+      {
+        brand: "Ferrari",
+        model: "SF90",
+        sub: "STRADALE",
+        tag: "Maranello, Italy",
+        spec: "1000 HP · 2.5s 0–100",
+        accent: "#e5533d",
+        glow: "rgba(229, 83, 61, 0.36)",
+        desc: "The SF90 Stradale is Ferrari's most powerful road car ever built. A plug-in hybrid V8 producing 1000 horsepower, wrapped in aerodynamic bodywork sculpted by Formula 1 heritage.",
+        image: "https://images.unsplash.com/photo-1592198084033-aade902d1aae?w=2200&q=88&auto=format",
+        pos: "64% 58%",
+        details: {
+          Power: "1,000 HP",
+          "0–100 km/h": "2.5 s",
+          "Top Speed": "340 km/h",
+          Powertrain: "4.0L TT V8 Hybrid",
+          Drivetrain: "AWD",
+          "Est. Price": "$525,000"
+        }
+      },
+      {
+        brand: "Lamborghini",
+        model: "URUS",
+        sub: "PERFORMANTE",
+        tag: "Sant'Agata, Italy",
+        spec: "657 HP · 3.3s 0–100",
+        accent: "#d6ad4e",
+        glow: "rgba(214, 173, 78, 0.36)",
+        desc: "The Urus Performante redefines what an SUV can be. Lighter, sharper, and more aggressive — it corners like a supercar and commands attention everywhere.",
+        image: "https://images.unsplash.com/photo-1621135802920-133df287f89c?w=2200&q=88&auto=format",
+        pos: "62% 54%",
+        details: {
+          Power: "657 HP",
+          "0–100 km/h": "3.3 s",
+          "Top Speed": "306 km/h",
+          Powertrain: "4.0L TT V8",
+          Drivetrain: "AWD",
+          "Est. Price": "$269,000"
+        }
+      },
+      {
+        brand: "Porsche",
+        model: "911",
+        sub: "GT3 RS",
+        tag: "Stuttgart, Germany",
+        spec: "525 HP · 3.2s 0–100",
+        accent: "#c5d2e2",
+        glow: "rgba(197, 210, 226, 0.32)",
+        desc: "The 911 GT3 RS is not a car for the road — it merely tolerates it. Developed on the Nürburgring, every surface generates downforce and every component sheds weight.",
+        image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=2200&q=88&auto=format",
+        pos: "60% 56%",
+        details: {
+          Power: "525 HP",
+          "0–100 km/h": "3.2 s",
+          "Top Speed": "296 km/h",
+          Powertrain: "4.0L Flat-6 NA",
+          Drivetrain: "RWD",
+          "Est. Price": "$241,000"
+        }
+      },
+      {
+        brand: "McLaren",
+        model: "720S",
+        sub: "SPIDER",
+        tag: "Woking, England",
+        spec: "720 HP · 2.9s 0–100",
+        accent: "#f58231",
+        glow: "rgba(245, 130, 49, 0.36)",
+        desc: "The 720S Spider pairs a carbon-fibre monocoque with a twin-turbo V8 and a retractable hardtop that disappears in 11 seconds at speeds up to 50 km/h.",
+        image: "https://images.unsplash.com/photo-1558981285-6f0c94958bb6?w=2200&q=88&auto=format",
+        pos: "65% 52%",
+        details: {
+          Power: "720 HP",
+          "0–100 km/h": "2.9 s",
+          "Top Speed": "341 km/h",
+          Powertrain: "4.0L TT V8",
+          Drivetrain: "RWD",
+          "Est. Price": "$330,000"
+        }
+      },
+      {
+        brand: "Bugatti",
+        model: "CHIRON",
+        sub: "SUPER SPORT",
+        tag: "Molsheim, France",
+        spec: "1600 HP · 2.4s 0–100",
+        accent: "#4a90e2",
+        glow: "rgba(74, 144, 226, 0.38)",
+        desc: "The Chiron Super Sport exists in a category of one. Hand-stitched leather and machined aluminum wrap a quad-turbo W16 engineered for 440 km/h composure.",
+        image: "https://images.unsplash.com/photo-1544636331-e26879cd4d9b?w=2200&q=88&auto=format",
+        pos: "66% 56%",
+        details: {
+          Power: "1,600 HP",
+          "0–100 km/h": "2.4 s",
+          "Top Speed": "440 km/h",
+          Powertrain: "8.0L Quad-Turbo W16",
+          Drivetrain: "AWD",
+          "Est. Price": "$3,900,000"
+        }
+      },
+      {
+        brand: "Aston Martin",
+        model: "DB12",
+        sub: "VOLANTE",
+        tag: "Gaydon, England",
+        spec: "680 HP · 3.5s 0–100",
+        accent: "#3ca67e",
+        glow: "rgba(60, 166, 126, 0.36)",
+        desc: "The DB12 Volante is the most powerful open-top grand tourer Aston Martin has ever built. Effortless continental speed wrapped in sculpted British luxury.",
+        image: "https://images.unsplash.com/photo-1555215695-3004980ad54e?w=2200&q=88&auto=format",
+        pos: "64% 55%",
+        details: {
+          Power: "680 HP",
+          "0–100 km/h": "3.5 s",
+          "Top Speed": "325 km/h",
+          Powertrain: "4.0L TT V8",
+          Drivetrain: "RWD",
+          "Est. Price": "$265,000"
+        }
+      }
+    ];
+
+    let currentIndex = 0;
+    let activeTimeline = null;
+    let progressTween = null;
+    let kenBurnsTween = null;
+    let userPaused = reducedMotion;
+    let hoverPaused = false;
+    let modalPaused = false;
+    let wheelLock = false;
+
+    const root = document.documentElement;
+    const bgStage = document.getElementById("bgStage");
+    const bgA = document.getElementById("bg-a");
+    const bgB = document.getElementById("bg-b");
+    let activeBg = bgA;
+
+    const slideTag = document.getElementById("slideTag");
+    const slideBrand = document.getElementById("slideBrand");
+    const slideModel = document.getElementById("slideModel");
+    const slideSub = document.getElementById("slideSub");
+    const slideSpec = document.getElementById("slideSpec");
+    const slideDesc = document.getElementById("slideDesc");
+    const counterInner = document.getElementById("counterInner");
+    const thumbStrip = document.getElementById("thumbStrip");
+    const progressTrack = document.getElementById("progressTrack");
+    const progressFill = document.getElementById("progressFill");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const liveAnnouncer = document.getElementById("liveAnnouncer");
+    const specDialog = document.getElementById("specDialog");
+    const specKicker = document.getElementById("specKicker");
+    const specTitle = document.getElementById("specTitle");
+    const specGrid = document.getElementById("specGrid");
+    const specSummary = document.getElementById("specSummary");
+
+    const textElements = [
+      slideTag,
+      slideBrand,
+      slideModel,
+      slideSub,
+      slideSpec,
+      slideDesc,
+      document.querySelector(".slide-cta .slide-inner")
+    ];
+
+    const pad = (n) => (n < 10 ? `0${n}` : `${n}`);
+    const isAutoPaused = () => userPaused || hoverPaused || modalPaused;
+
+    function applyAccent(slide) {
+      root.style.setProperty("--accent", slide.accent);
+      root.style.setProperty("--accent-glow", slide.glow);
+    }
+
+    function decodeImage(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.src = url;
+        if (img.decode) {
+          img.decode().then(() => resolve(url)).catch(() => resolve(url));
+        } else {
+          img.onload = () => resolve(url);
+          img.onerror = () => resolve(url);
+        }
+      });
+    }
+
+    // Preload all images in background
+    slides.forEach((s) => decodeImage(s.image));
+
+    // Build thumbnails (CSS owns hover & active animations)
+    slides.forEach((slide, idx) => {
+      const thumb = document.createElement("button");
+      thumb.type = "button";
+      thumb.className = `thumb-card ${idx === 0 ? "active" : ""}`;
+      thumb.style.backgroundImage = `url(${slide.image})`;
+      thumb.setAttribute("aria-label", `View ${slide.brand} ${slide.model}`);
+
+      const idxBadge = document.createElement("span");
+      idxBadge.className = "thumb-idx";
+      idxBadge.textContent = pad(idx + 1);
+      thumb.appendChild(idxBadge);
+
+      const label = document.createElement("span");
+      label.className = "thumb-label";
+      label.textContent = `${slide.brand} ${slide.model}`;
+      thumb.appendChild(label);
+
+      thumb.addEventListener("click", () => {
+        if (idx !== currentIndex) goToSlide(idx, idx > currentIndex ? 1 : -1);
+      });
+
+      thumbStrip.appendChild(thumb);
+    });
+
+    const thumbElements = Array.from(document.querySelectorAll(".thumb-card"));
+
+    const COORDS = [
+      "44.53° N · 10.86° E",
+      "44.66° N · 11.12° E",
+      "48.83° N · 9.15° E",
+      "51.31° N · 0.56° W",
+      "48.54° N · 7.49° E",
+      "52.19° N · 1.48° W"
+    ];
+
+    function renderCounter(idx) {
+      counterInner.innerHTML =
+        `<span class="counter-current">${pad(idx + 1)}</span>` +
+        `<span class="counter-sep">/</span>` +
+        `<span class="counter-total">${pad(slides.length)}</span>`;
+    }
+
+    function updateDOMText(idx) {
+      const d = slides[idx];
+      slideTag.innerHTML = `<span>${d.tag}</span><span class="tag-coords">${COORDS[idx] || ""}</span>`;
+      slideBrand.textContent = d.brand;
+      slideModel.textContent = d.model;
+      slideSub.textContent = d.sub;
+      slideSpec.innerHTML =
+        `<div class="stat-strip">` +
+        `<div class="stat-item"><span class="stat-val">${d.details.Power}</span><span class="stat-lbl">Power</span></div>` +
+        `<div class="stat-item"><span class="stat-val">${d.details["0–100 km/h"]}</span><span class="stat-lbl">0–100</span></div>` +
+        `<div class="stat-item"><span class="stat-val">${d.details["Top Speed"]}</span><span class="stat-lbl">Top Speed</span></div>` +
+        `</div>`;
+      slideDesc.textContent = d.desc;
+      liveAnnouncer.textContent = `Slide ${idx + 1} of ${slides.length}: ${d.brand} ${d.model} ${d.sub}`;
+    }
+
+    function syncProgressState() {
+      const paused = isAutoPaused();
+      progressTrack.classList.toggle("is-paused", paused);
+      if (progressTween) paused ? progressTween.pause() : progressTween.resume();
+      if (kenBurnsTween) paused ? kenBurnsTween.pause() : kenBurnsTween.resume();
+    }
+
+    function startProgressAndDrift() {
+      if (progressTween) progressTween.kill();
+      if (kenBurnsTween) kenBurnsTween.kill();
+
+      gsap.set(progressFill, { scaleX: 0 });
+      if (reducedMotion) return;
+
+      progressTween = gsap.to(progressFill, {
+        scaleX: 1,
+        duration: SLIDE_DURATION,
+        ease: "none",
+        onComplete: goToNext
+      });
+
+      kenBurnsTween = gsap.to(activeBg, {
+        scale: 1.022,
+        duration: SLIDE_DURATION + 0.6,
+        ease: "none"
+      });
+
+      if (isAutoPaused()) {
+        progressTween.pause();
+        kenBurnsTween.pause();
+      }
+    }
+
+    async function crossfadeBackground(slide) {
+      await decodeImage(slide.image);
+      const nextBg = activeBg === bgA ? bgB : bgA;
+      nextBg.style.backgroundImage = `url(${slide.image})`;
+      nextBg.style.backgroundPosition = slide.pos || "62% 55%";
+
+      gsap.killTweensOf([bgA, bgB]);
+      gsap.set(nextBg, { opacity: 0, zIndex: 2, scale: reducedMotion ? 1 : 1.03 });
+      gsap.set(activeBg, { zIndex: 1 });
+
+      const dur = reducedMotion ? 0.01 : 0.85;
+      gsap.to(nextBg, { opacity: 1, scale: 1, duration: dur, ease: "power2.inOut" });
+      gsap.to(activeBg, { opacity: 0, duration: dur, ease: "power2.inOut" });
+
+      activeBg = nextBg;
+    }
+
+    // Interrupt-safe single timeline transition
+    function goToSlide(newIndex, dir = 1) {
+      if (newIndex === currentIndex) return;
+      if (activeTimeline) activeTimeline.kill();
+      if (progressTween) progressTween.kill();
+      if (kenBurnsTween) kenBurnsTween.kill();
+
+      const prevIndex = currentIndex;
+      currentIndex = newIndex;
+      applyAccent(slides[newIndex]);
+
+      thumbElements[prevIndex].classList.remove("active");
+      thumbElements[newIndex].classList.add("active");
+      thumbElements[newIndex].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+
+      crossfadeBackground(slides[newIndex]);
+
+      const durScale = reducedMotion ? 0.01 : 1;
+      const offset = 36 * dir;
+
+      activeTimeline = gsap.timeline({
+        onComplete: () => {
+          activeTimeline = null;
+          startProgressAndDrift();
+        }
+      });
+
+      // Exit
+      activeTimeline.to(
+        textElements,
+        { x: -offset, opacity: 0, duration: 0.22 * durScale, stagger: 0.018 * durScale, ease: "power2.inOut" },
+        0
+      );
+      activeTimeline.to(
+        counterInner,
+        { y: -26 * dir, opacity: 0, duration: 0.2 * durScale, ease: "power2.inOut" },
+        0
+      );
+
+      // Swap DOM content
+      activeTimeline.add(() => {
+        updateDOMText(newIndex);
+        renderCounter(newIndex);
+      });
+
+      // Enter (directional)
+      activeTimeline.fromTo(
+        textElements,
+        { x: offset, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.54 * durScale, stagger: 0.042 * durScale, ease: "power3.out" }
+      );
+      activeTimeline.fromTo(
+        counterInner,
+        { y: 26 * dir, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.36 * durScale, ease: "power3.out" },
+        "<"
+      );
+    }
+
+    const goToNext = () => goToSlide((currentIndex + 1) % slides.length, 1);
+    const goToPrev = () => goToSlide((currentIndex - 1 + slides.length) % slides.length, -1);
+
+    document.getElementById("nextBtn").addEventListener("click", goToNext);
+    document.getElementById("prevBtn").addEventListener("click", goToPrev);
+
+    playPauseBtn.addEventListener("click", () => {
+      userPaused = !userPaused;
+      playPauseBtn.setAttribute("aria-pressed", String(userPaused));
+      playPauseBtn.setAttribute("aria-label", userPaused ? "Play slideshow" : "Pause slideshow");
+      syncProgressState();
+    });
+
+    // Explore Model Spec Modal
+    document.getElementById("exploreBtn").addEventListener("click", () => {
+      const s = slides[currentIndex];
+      specKicker.textContent = `${s.brand} · ${s.tag}`;
+      specTitle.textContent = `${s.model} ${s.sub}`;
+      specSummary.textContent = s.desc;
+      specGrid.innerHTML = Object.entries(s.details)
+        .map(
+          ([k, v]) =>
+            `<div class="spec-cell"><span class="spec-cell-label">${k}</span><span class="spec-cell-val">${v}</span></div>`
+        )
+        .join("");
+      modalPaused = true;
+      syncProgressState();
+      specDialog.showModal();
+    });
+
+    document.getElementById("specClose").addEventListener("click", () => specDialog.close());
+    specDialog.addEventListener("click", (e) => {
+      if (e.target === specDialog) specDialog.close();
+    });
+    specDialog.addEventListener("close", () => {
+      modalPaused = false;
+      syncProgressState();
+    });
+
+    // Keyboard Arrows
+    document.addEventListener("keydown", (e) => {
+      if (specDialog.open) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") goToNext();
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") goToPrev();
+      if (e.key === " ") {
+        e.preventDefault();
+        playPauseBtn.click();
+      }
+    });
+
+    // Throttled Mouse Wheel
+    document.addEventListener(
+      "wheel",
+      (e) => {
+        if (specDialog.open || wheelLock) return;
+        const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if (Math.abs(delta) < 30) return;
+        wheelLock = true;
+        delta > 0 ? goToNext() : goToPrev();
+        setTimeout(() => (wheelLock = false), 650);
+      },
+      { passive: true }
+    );
+
+    // Touch Swipe
+    let touchStartX = 0;
+    document.addEventListener(
+      "touchstart",
+      (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      },
+      { passive: true }
+    );
+    document.addEventListener(
+      "touchend",
+      (e) => {
+        if (specDialog.open) return;
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (Math.abs(diff) > 50) diff < 0 ? goToNext() : goToPrev();
+      },
+      { passive: true }
+    );
+
+    // Pause on hover over content / thumbs
+    [document.getElementById("contentArea"), thumbStrip].forEach((zone) => {
+      zone.addEventListener("mouseenter", () => {
+        hoverPaused = true;
+        syncProgressState();
+      });
+      zone.addEventListener("mouseleave", () => {
+        hoverPaused = false;
+        syncProgressState();
+      });
+    });
+
+    // Subtle Mouse Parallax on background stage
+    if (!reducedMotion && window.matchMedia("(pointer: fine)").matches) {
+      window.addEventListener("mousemove", (e) => {
+        const px = (e.clientX / window.innerWidth - 0.5) * -7;
+        const py = (e.clientY / window.innerHeight - 0.5) * -5;
+        gsap.to(bgStage, { x: px, y: py, duration: 0.9, ease: "power2.out" });
+      });
+    }
+
+    // Initial Load Sequence
+    window.addEventListener("DOMContentLoaded", () => {
+      applyAccent(slides[0]);
+      activeBg.style.backgroundImage = `url(${slides[0].image})`;
+      activeBg.style.backgroundPosition = slides[0].pos || "62% 55%";
+      gsap.set(activeBg, { opacity: 1, zIndex: 1, scale: 1 });
+      gsap.set(bgB, { opacity: 0, zIndex: 0 });
+
+      updateDOMText(0);
+      renderCounter(0);
+
+      if (userPaused) {
+        playPauseBtn.setAttribute("aria-pressed", "true");
+        playPauseBtn.setAttribute("aria-label", "Play slideshow");
+      }
+
+      gsap.set(textElements, { y: 40, opacity: 0 });
+      gsap.to(["#brandHeader", "#bottomBar", "#thumbStrip"], {
+        opacity: 1,
+        duration: reducedMotion ? 0.01 : 0.7,
+        delay: reducedMotion ? 0 : 0.15,
+        ease: "power2.out"
+      });
+
+      gsap.from(thumbElements, {
+        x: 24,
+        opacity: 0,
+        duration: reducedMotion ? 0.01 : 0.55,
+        stagger: reducedMotion ? 0 : 0.06,
+        delay: reducedMotion ? 0 : 0.2,
+        ease: "power3.out",
+        clearProps: "transform,opacity"
+      });
+
+      gsap.to(textElements, {
+        y: 0,
+        opacity: 1,
+        duration: reducedMotion ? 0.01 : 0.65,
+        stagger: reducedMotion ? 0 : 0.05,
+        delay: reducedMotion ? 0 : 0.3,
+        ease: "power3.out",
+        onComplete: startProgressAndDrift
+      });
+    });
+  </script>
+</body>
+</html>
